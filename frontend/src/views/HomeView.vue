@@ -5,7 +5,7 @@ import ingredients from "@/mocks/ingredients.json";
 import sauces from "@/mocks/sauces.json";
 import misc from "@/mocks/misc.json";
 const data = { dough, sizes, ingredients, sauces, misc };
-import { reactive } from "vue";
+import { reactive, computed } from "vue";
 const pizza = reactive({
   name: "",
   doughId: 1,
@@ -13,11 +13,38 @@ const pizza = reactive({
   sauceId: 1,
   amounts: {},
 });
-const slug = (item) => item.image.split("/").pop().split(".")[0];
+import DoughPicker from "@/modules/constructor/DoughPicker.vue";
+import DiameterPicker from "@/modules/constructor/DiameterPicker.vue";
+import SaucePicker from "@/modules/constructor/SaucePicker.vue";
+import PizzaToppings from "@/modules/constructor/PizzaToppings.vue";
+import PizzaPreview from "@/modules/constructor/PizzaPreview.vue";
+const selected = computed(() =>
+  data.ingredients.filter((x) => pizza.amounts[x.id]),
+);
+function add(id) {
+  if (data.ingredients.some((x) => x.id === id))
+    change(id, (pizza.amounts[id] || 0) + 1);
+}
+function change(id, n) {
+  pizza.amounts[id] = Math.min(3, Math.max(0, n));
+}
+const total = computed(
+  () =>
+    (data.dough.find((x) => x.id === pizza.doughId).price +
+      data.sauces.find((x) => x.id === pizza.sauceId).price +
+      selected.value.reduce(
+        (sum, x) => sum + x.price * pizza.amounts[x.id],
+        0,
+      )) *
+    data.sizes.find((x) => x.id === pizza.sizeId).multiplier,
+);
+function finish() {
+  window.alert(pizza.name + " — " + total.value + " ₽");
+}
 </script>
 <template>
   <main class="content">
-    <form @submit.prevent>
+    <form @submit.prevent="pizza.name && selected.length && finish()">
       <div class="content__wrapper">
         <h1 class="title title--big">Конструктор пиццы</h1>
 
@@ -26,21 +53,11 @@ const slug = (item) => item.image.split("/").pop().split(".")[0];
             <h2 class="title title--small sheet__title">Выберите тесто</h2>
 
             <div class="sheet__content dough">
-              <label
-                v-for="(item, index) in data.dough"
-                :key="item.id"
-                class="dough__input"
-                :class="'dough__input--' + ['light', 'large'][index]"
-                ><input
-                  type="radio"
-                  name="dough"
-                  class="visually-hidden"
-                  :value="item.id"
-                  :checked="item.id === pizza.doughId"
-                  @change="pizza.doughId = item.id"
-                /><b>{{ item.name }}</b
-                ><span>{{ item.description }}</span></label
-              >
+              <DoughPicker
+                :items="data.dough"
+                :selected="pizza.doughId"
+                @choose="pizza.doughId = $event"
+              />
             </div>
           </div>
         </div>
@@ -50,20 +67,11 @@ const slug = (item) => item.image.split("/").pop().split(".")[0];
             <h2 class="title title--small sheet__title">Выберите размер</h2>
 
             <div class="sheet__content diameter">
-              <label
-                v-for="(item, index) in data.sizes"
-                :key="item.id"
-                class="diameter__input"
-                :class="'diameter__input--' + ['small', 'normal', 'big'][index]"
-                ><input
-                  type="radio"
-                  name="size"
-                  class="visually-hidden"
-                  :value="item.id"
-                  :checked="item.id === pizza.sizeId"
-                  @change="pizza.sizeId = item.id"
-                /><span>{{ item.name }}</span></label
-              >
+              <DiameterPicker
+                :items="data.sizes"
+                :selected="pizza.sizeId"
+                @choose="pizza.sizeId = $event"
+              />
             </div>
           </div>
         </div>
@@ -78,64 +86,21 @@ const slug = (item) => item.image.split("/").pop().split(".")[0];
               <div class="ingredients__sauce">
                 <p>Основной соус:</p>
 
-                <label
-                  v-for="item in data.sauces"
-                  :key="item.id"
-                  class="radio ingredients__input"
-                  ><input
-                    type="radio"
-                    name="sauce"
-                    :value="item.id"
-                    :checked="item.id === pizza.sauceId"
-                    @change="pizza.sauceId = item.id"
-                  /><span>{{ item.name }}</span></label
-                >
+                <SaucePicker
+                  :items="data.sauces"
+                  :selected="pizza.sauceId"
+                  @choose="pizza.sauceId = $event"
+                />
               </div>
 
               <div class="ingredients__filling">
                 <p>Начинка:</p>
 
-                <ul class="ingredients__list">
-                  <li
-                    v-for="item in data.ingredients"
-                    :key="item.id"
-                    class="ingredients__item"
-                  >
-                    <span
-                      :id="item.id"
-                      class="filling"
-                      :class="'filling--' + slug(item)"
-                      :enabled="!(pizza.amounts[item.id] >= 3)"
-                      >{{ item.name }}</span
-                    >
-                    <div class="counter counter--orange ingredients__counter">
-                      <button
-                        type="button"
-                        aria-label="Меньше"
-                        class="counter__button counter__button--minus"
-                        :disabled="!(pizza.amounts[item.id] || 0)"
-                        @click="
-                          pizza.amounts[item.id] =
-                            (pizza.amounts[item.id] || 0) - 1
-                        "
-                      ></button
-                      ><input
-                        readonly
-                        class="counter__input"
-                        :value="pizza.amounts[item.id] || 0"
-                      /><button
-                        type="button"
-                        aria-label="Больше"
-                        class="counter__button counter__button--plus"
-                        :disabled="(pizza.amounts[item.id] || 0) >= 3"
-                        @click="
-                          pizza.amounts[item.id] =
-                            (pizza.amounts[item.id] || 0) + 1
-                        "
-                      ></button>
-                    </div>
-                  </li>
-                </ul>
+                <PizzaToppings
+                  :items="data.ingredients"
+                  :amounts="pizza.amounts"
+                  @change="change"
+                />
               </div>
             </div>
           </div>
@@ -145,6 +110,7 @@ const slug = (item) => item.image.split("/").pop().split(".")[0];
           <label class="input">
             <span class="visually-hidden">Название пиццы</span>
             <input
+              v-model.trim="pizza.name"
               type="text"
               name="pizza_name"
               placeholder="Введите название пиццы"
@@ -152,18 +118,17 @@ const slug = (item) => item.image.split("/").pop().split(".")[0];
           </label>
 
           <div class="content__constructor">
-            <div class="pizza pizza--foundation--big-tomato">
-              <div class="pizza__wrapper">
-                <div class="pizza__filling pizza__filling--ananas"></div>
-                <div class="pizza__filling pizza__filling--bacon"></div>
-                <div class="pizza__filling pizza__filling--cheddar"></div>
-              </div>
-            </div>
+            <PizzaPreview :pizza="pizza" :selected="selected" @add="add" />
           </div>
-
           <div class="content__result">
-            <p>Итого: 0 ₽</p>
-            <button type="button" class="button" disabled>Готовьте!</button>
+            <p>Итого: {{ total }} ₽</p>
+            <button
+              type="submit"
+              class="button"
+              :disabled="!pizza.name || !selected.length"
+            >
+              Готовьте!
+            </button>
           </div>
         </div>
       </div>
