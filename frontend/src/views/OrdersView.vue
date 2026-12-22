@@ -1,210 +1,55 @@
+<script setup>
+import { useCart, useData, usePizza, useProfile } from "@/stores";
+import { useRouter } from "vue-router";
+const router = useRouter();
+const cart = useCart(),
+  data = useData(),
+  pizza = usePizza(),
+  profile = useProfile();
+import { ref } from "vue";
+const error = ref("");
+import { restore } from "@/orders";
+import { price } from "@/price";
+function repeat(order) {
+  pizza.$reset();
+  cart.pizzas.push(...order.orderPizzas.map(restore));
+  for (const x of order.orderMisc)
+    cart.extra(x.miscId, (cart.extras[x.miscId] || 0) + x.quantity);
+  router.push("/cart");
+}
+async function remove(id) {
+  try {
+    profile.orders = profile.orders.filter((o) => o.id !== id);
+  } catch (e) {
+    error.value = e.message;
+  }
+}
+</script>
 <template>
-  <div>
-    <div class="layout__title">
-      <h1 class="title title--big">История заказов</h1>
-    </div>
-
-    <section class="sheet order">
-      <div class="order__wrapper">
-        <div class="order__number">
-          <b>Заказ #11199929</b>
-        </div>
-
-        <div class="order__sum">
-          <span>Сумма заказа: 1 564 ₽</span>
-        </div>
-
-        <div class="order__button">
-          <button type="button" class="button button--border">Удалить</button>
-        </div>
-        <div class="order__button">
-          <button type="button" class="button">Повторить</button>
-        </div>
-      </div>
-
-      <ul class="order__list">
-        <li class="order__item">
-          <div class="product">
-            <img
-              src="/img/product.svg"
-              class="product__img"
-              width="56"
-              height="56"
-              alt="Капричоза"
-            />
-            <div class="product__text">
-              <h2>Капричоза</h2>
-              <ul>
-                <li>30 см, на тонком тесте</li>
-                <li>Соус: томатный</li>
-                <li>
-                  Начинка: грибы, лук, ветчина, пармезан, ананас, бекон, блю чиз
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <p class="order__price">782 ₽</p>
-        </li>
-        <li class="order__item">
-          <div class="product">
-            <img
-              src="/img/product.svg"
-              class="product__img"
-              width="56"
-              height="56"
-              alt="Капричоза"
-            />
-            <div class="product__text">
-              <h2>Моя любимая</h2>
-              <ul>
-                <li>30 см, на тонком тесте</li>
-                <li>Соус: томатный</li>
-                <li>Начинка: грибы, лук, ветчина, пармезан, ананас</li>
-              </ul>
-            </div>
-          </div>
-
-          <p class="order__price">2х782 ₽</p>
-        </li>
-      </ul>
-
-      <ul class="order__additional">
-        <li>
-          <img
-            src="/img/cola.svg"
-            width="20"
-            height="30"
-            alt="Coca-Cola 0,5 литра"
-          />
-          <p>
-            <span>Coca-Cola 0,5 литра</span>
-            <b>56 ₽</b>
-          </p>
-        </li>
-        <li>
-          <img src="/img/sauce.svg" width="20" height="30" alt="Острый соус" />
-          <span>Острый соус <br />30 ₽</span>
-        </li>
-        <li>
-          <img
-            src="/img/potato.svg"
-            width="20"
-            height="30"
-            alt="Картошка из печи"
-          />
-          <p>
-            <span>Картошка из печи</span>
-            <b>170 ₽</b>
-          </p>
-        </li>
-      </ul>
-
-      <p class="order__address">
-        Адрес доставки: Тест (или если адрес новый - писать целиком)
-      </p>
-    </section>
-
-    <section class="sheet order">
-      <div class="order__wrapper">
-        <div class="order__number">
-          <b>Заказ #11199929</b>
-        </div>
-
-        <div class="order__sum">
-          <span>Сумма заказа: 1 564 ₽</span>
-        </div>
-
-        <div class="order__button">
-          <button type="button" class="button button--border">Удалить</button>
-        </div>
-        <div class="order__button">
-          <button type="button" class="button">Повторить</button>
-        </div>
-      </div>
-
-      <ul class="order__list">
-        <li class="order__item">
-          <div class="product">
-            <img
-              src="/img/product.svg"
-              class="product__img"
-              width="56"
-              height="56"
-              alt="Капричоза"
-            />
-            <div class="product__text">
-              <h2>Капричоза</h2>
-              <p>
-                30 см, на тонком тесте<br />
-                Соус: томатный<br />
-                Начинка: грибы, лук, ветчина, пармезан, ананас
-              </p>
-            </div>
-          </div>
-
-          <p class="order__price">782 ₽</p>
-        </li>
-        <li class="order__item">
-          <div class="product">
-            <img
-              src="/img/product.svg"
-              class="product__img"
-              width="56"
-              height="56"
-              alt="Капричоза"
-            />
-            <div class="product__text">
-              <h2>Моя любимая</h2>
-              <p>
-                30 см, на тонком тесте<br />
-                Соус: томатный<br />
-                Начинка: грибы, лук, ветчина, пармезан, ананас
-              </p>
-            </div>
-          </div>
-
-          <p class="order__price">2х782 ₽</p>
-        </li>
-      </ul>
-
-      <ul class="order__additional">
-        <li>
-          <img
-            src="/img/cola.svg"
-            width="20"
-            height="30"
-            alt="Coca-Cola 0,5 литра"
-          />
-          <p>
-            <span>Coca-Cola 0,5 литра</span>
-            <b>56 ₽</b>
-          </p>
-        </li>
-        <li>
-          <img src="/img/sauce.svg" width="20" height="30" alt="Острый соус" />
-          <p>
-            <span>Острый соус</span>
-            <b>30 ₽</b>
-          </p>
-        </li>
-        <li>
-          <img
-            src="/img/potato.svg"
-            width="20"
-            height="30"
-            alt="Картошка из печи"
-          />
-          <p>
-            <span>Картошка из печи</span>
-            <b>170 ₽</b>
-          </p>
-        </li>
-      </ul>
-
-      <p class="order__address">
-        Адрес доставки: Тест (или если адрес новый - писать целиком)
-      </p>
-    </section>
-  </div>
+  <h1 class="title title--big">История заказов</h1>
+  <p role="alert">{{ error }}</p>
+  <p v-if="!profile.orders.length">Заказов пока нет</p>
+  <section v-for="order in profile.orders" :key="order.id" class="order sheet">
+    <h2>Заказ № {{ order.id }}</h2>
+    <p v-for="(p, k) in order.orderPizzas" :key="k">
+      {{ p.name }} × {{ p.quantity }} —
+      {{ price(restore(p), data) * p.quantity }} ₽
+    </p>
+    <p v-for="x in order.orderMisc" :key="x.miscId">
+      {{ data.misc.find((m) => m.id === x.miscId)?.name }} × {{ x.quantity }}
+    </p>
+    <p>
+      {{
+        order.orderAddress?.name || order.orderAddress?.street || "Самовывоз"
+      }}
+    </p>
+    <button class="button" @click="repeat(order)">Повторить</button>
+    <button class="button" @click="remove(order.id)">Удалить</button>
+  </section>
 </template>
+<style lang="scss">
+.order {
+  padding: 24px;
+  margin: 20px 0;
+}
+</style>

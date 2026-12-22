@@ -1,297 +1,205 @@
+<script setup>
+import { useCart, useData, usePizza, useProfile } from "@/stores";
+import { useRouter } from "vue-router";
+const router = useRouter();
+const cart = useCart(),
+  data = useData(),
+  pizza = usePizza(),
+  profile = useProfile();
+import { ref } from "vue";
+const error = ref("");
+import AppCounter from "@/common/components/AppCounter.vue";
+import { price } from "@/price";
+import { serialize } from "@/orders";
+if (!cart.phone) cart.phone = profile.user?.phone || "";
+function edit(index) {
+  pizza.edit(index);
+  router.push("/");
+}
+function closeOrder() {
+  cart.done = false;
+  router.push(profile.signed ? "/user/orders" : "/");
+}
+async function checkout() {
+  if (cart.busy || !cart.pizzas.length) return;
+  cart.busy = true;
+  error.value = "";
+  const address =
+    cart.delivery === "pickup"
+      ? null
+      : cart.delivery === "new"
+      ? cart.address
+      : { id: cart.delivery };
+  const order = {
+    address,
+    phone: cart.phone,
+    userId: profile.user?.id,
+    pizzas: cart.pizzas.map(serialize),
+    misc: cart.misc,
+  };
+  try {
+    profile.orders.unshift({
+      id: Date.now(),
+      orderPizzas: order.pizzas,
+      orderMisc: order.misc,
+      orderAddress: address,
+    });
+    cart.$reset();
+    pizza.$reset();
+    cart.done = true;
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    cart.busy = false;
+  }
+}
+</script>
 <template>
-  <form class="layout-form" @submit.prevent>
+  <form class="layout-form" @submit.prevent="checkout">
     <main class="content cart">
       <div class="container">
-        <div class="cart__title">
-          <h1 class="title title--big">Корзина</h1>
+        <h1 class="title title--big cart__title">Корзина</h1>
+        <p role="alert">{{ error }}</p>
+        <div v-if="!cart.pizzas.length" class="sheet cart__empty">
+          В корзине нет ни одного товара
         </div>
-
-        <!-- <div class="sheet cart__empty">
-          <p>В корзине нет ни одного товара</p>
-        </div> -->
-
-        <ul class="cart-list sheet">
-          <li class="cart-list__item">
-            <div class="product cart-list__product">
-              <img
-                src="/img/product.svg"
-                class="product__img"
-                width="56"
-                height="56"
-                alt="Капричоза"
-              />
-              <div class="product__text">
-                <h2>Капричоза</h2>
-                <ul>
-                  <li>30 см, на тонком тесте</li>
-                  <li>Соус: томатный</li>
-                  <li>Начинка: грибы, лук, ветчина, пармезан, ананас</li>
-                </ul>
+        <template v-else>
+          <ul class="cart-list sheet">
+            <li
+              v-for="(p, index) in cart.pizzas"
+              :key="index"
+              class="cart-list__item"
+            >
+              <div class="product cart-list__product">
+                <img src="/img/product.svg" width="56" alt="" />
+                <div class="product__text">
+                  <h2>{{ p.name }}</h2>
+                  <p>
+                    {{ data.sizes.find((x) => x.id === p.sizeId).name }},
+                    {{ data.dough.find((x) => x.id === p.doughId).name }} тесто
+                  </p>
+                  <p>
+                    Соус: {{ data.sauces.find((x) => x.id === p.sauceId).name }}
+                  </p>
+                  <p>
+                    {{
+                      data.ingredients
+                        .filter((x) => p.amounts[x.id])
+                        .map((x) => x.name + " × " + p.amounts[x.id])
+                        .join(", ")
+                    }}
+                  </p>
+                </div>
               </div>
-            </div>
-
-            <div class="counter cart-list__counter">
-              <button
-                type="button"
-                class="counter__button counter__button--minus"
+              <AppCounter
+                :count="p.quantity"
+                @change="cart.quantity(index, $event)"
+              /><strong class="cart-list__price"
+                >{{ price(p, data) * p.quantity }} ₽</strong
               >
-                <span class="visually-hidden">Меньше</span>
-              </button>
-              <input
-                type="text"
-                name="counter"
-                class="counter__input"
-                value="1"
-              />
               <button
+                class="cart-list__edit"
                 type="button"
-                class="counter__button counter__button--plus counter__button--orange"
+                @click="edit(index)"
               >
-                <span class="visually-hidden">Больше</span>
+                Изменить
               </button>
-            </div>
-
-            <div class="cart-list__price">
-              <b>782 ₽</b>
-            </div>
-
-            <div class="cart-list__button">
-              <button type="button" class="cart-list__edit">Изменить</button>
-            </div>
-          </li>
-          <li class="cart-list__item">
-            <div class="product cart-list__product">
-              <img
-                src="/img/product.svg"
-                class="product__img"
-                width="56"
-                height="56"
-                alt="Любимая пицца"
-              />
-              <div class="product__text">
-                <h2>Любимая пицца</h2>
-                <ul>
-                  <li>30 см, на тонком тесте</li>
-                  <li>Соус: томатный</li>
-                  <li>
-                    Начинка: грибы, лук, ветчина, пармезан, ананас, бекон, блю
-                    чиз
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <div class="counter cart-list__counter">
-              <button
-                type="button"
-                class="counter__button counter__button--minus"
-              >
-                <span class="visually-hidden">Меньше</span>
-              </button>
-              <input
-                type="text"
-                name="counter"
-                class="counter__input"
-                value="2"
-              />
-              <button
-                type="button"
-                class="counter__button counter__button--plus counter__button--orange"
-              >
-                <span class="visually-hidden">Больше</span>
-              </button>
-            </div>
-
-            <div class="cart-list__price">
-              <b>782 ₽</b>
-            </div>
-
-            <div class="cart-list__button">
-              <button type="button" class="cart-list__edit">Изменить</button>
-            </div>
-          </li>
-        </ul>
-
-        <div class="cart__additional">
-          <ul class="additional-list">
-            <li class="additional-list__item sheet">
-              <p class="additional-list__description">
-                <img
-                  src="/img/cola.svg"
-                  width="39"
-                  height="60"
-                  alt="Coca-Cola 0,5 литра"
-                />
-                <span>Coca-Cola 0,5 литра</span>
-              </p>
-
-              <div class="additional-list__wrapper">
-                <div class="counter additional-list__counter">
-                  <button
-                    type="button"
-                    class="counter__button counter__button--minus"
-                  >
-                    <span class="visually-hidden">Меньше</span>
-                  </button>
-                  <input
-                    type="text"
-                    name="counter"
-                    class="counter__input"
-                    value="2"
-                  />
-                  <button
-                    type="button"
-                    class="counter__button counter__button--plus counter__button--orange"
-                  >
-                    <span class="visually-hidden">Больше</span>
-                  </button>
-                </div>
-
-                <div class="additional-list__price">
-                  <b>× 56 ₽</b>
-                </div>
-              </div>
-            </li>
-            <li class="additional-list__item sheet">
-              <p class="additional-list__description">
-                <img
-                  src="/img/sauce.svg"
-                  width="39"
-                  height="60"
-                  alt="Острый соус"
-                />
-                <span>Острый соус</span>
-              </p>
-
-              <div class="additional-list__wrapper">
-                <div class="counter additional-list__counter">
-                  <button
-                    type="button"
-                    class="counter__button counter__button--minus"
-                  >
-                    <span class="visually-hidden">Меньше</span>
-                  </button>
-                  <input
-                    type="text"
-                    name="counter"
-                    class="counter__input"
-                    value="2"
-                  />
-                  <button
-                    type="button"
-                    class="counter__button counter__button--plus counter__button--orange"
-                  >
-                    <span class="visually-hidden">Больше</span>
-                  </button>
-                </div>
-
-                <div class="additional-list__price">
-                  <b>× 30 ₽</b>
-                </div>
-              </div>
-            </li>
-            <li class="additional-list__item sheet">
-              <p class="additional-list__description">
-                <img
-                  src="/img/potato.svg"
-                  width="39"
-                  height="60"
-                  alt="Картошка из печи"
-                />
-                <span>Картошка из печи</span>
-              </p>
-
-              <div class="additional-list__wrapper">
-                <div class="counter additional-list__counter">
-                  <button
-                    type="button"
-                    class="counter__button counter__button--minus"
-                  >
-                    <span class="visually-hidden">Меньше</span>
-                  </button>
-                  <input
-                    type="text"
-                    name="counter"
-                    class="counter__input"
-                    value="2"
-                  />
-                  <button
-                    type="button"
-                    class="counter__button counter__button--plus counter__button--orange"
-                  >
-                    <span class="visually-hidden">Больше</span>
-                  </button>
-                </div>
-
-                <div class="additional-list__price">
-                  <b>× 56 ₽</b>
-                </div>
-              </div>
             </li>
           </ul>
-        </div>
-
-        <div class="cart__form">
-          <div class="cart-form">
-            <label class="cart-form__select">
-              <span class="cart-form__label">Получение заказа:</span>
-
-              <select name="test" class="select">
-                <option value="1">Заберу сам</option>
-                <option value="2">Новый адрес</option>
-                <option value="3">Дом</option>
-              </select>
-            </label>
-
-            <label class="input input--big-label">
-              <span>Контактный телефон:</span>
-              <input type="text" name="tel" placeholder="+7 999-999-99-99" />
-            </label>
-
-            <div class="cart-form__address">
-              <span class="cart-form__label">Новый адрес:</span>
-
-              <div class="cart-form__input">
-                <label class="input">
-                  <span>Улица*</span>
-                  <input type="text" name="street" />
-                </label>
-              </div>
-
-              <div class="cart-form__input cart-form__input--small">
-                <label class="input">
-                  <span>Дом*</span>
-                  <input type="text" name="house" />
-                </label>
-              </div>
-
-              <div class="cart-form__input cart-form__input--small">
-                <label class="input">
-                  <span>Квартира</span>
-                  <input type="text" name="apartment" />
-                </label>
-              </div>
-            </div>
+          <ul class="additional-list cart__additional">
+            <li
+              v-for="x in data.misc"
+              :key="x.id"
+              class="additional-list__item sheet"
+            >
+              <img width="48" :src="'/img/' + x.image + '.svg'" alt="" />
+              <p>{{ x.name }} · {{ x.price }} ₽</p>
+              <AppCounter
+                :count="cart.extras[x.id]"
+                @change="cart.extra(x.id, $event)"
+              />
+            </li>
+          </ul>
+          <div class="cart__form sheet delivery">
+            <label
+              >Получение заказа<select v-model="cart.delivery" class="select">
+                <option value="pickup">Самовывоз</option>
+                <option value="new">Новый адрес</option>
+                <option
+                  v-for="a in profile.addresses"
+                  :key="a.id"
+                  :value="a.id"
+                >
+                  {{ a.name }}
+                </option>
+              </select></label
+            >
+            <label class="input"
+              >Телефон<input
+                v-model.trim="cart.phone"
+                type="tel"
+                required
+                minlength="7"
+            /></label>
+            <template v-if="cart.delivery === 'new'"
+              ><label
+                v-for="(label, key) in {
+                  street: 'Улица',
+                  building: 'Дом',
+                  flat: 'Квартира',
+                  comment: 'Комментарий',
+                }"
+                :key="key"
+                class="input"
+                >{{ label
+                }}<input
+                  v-model.trim="cart.address[key]"
+                  :required="
+                    ['street', 'building'].includes(key)
+                  " /></label></template
+            ><template v-for="a in profile.addresses" :key="a.id"
+              ><template v-if="cart.delivery === a.id"
+                ><label
+                  v-for="key in ['street', 'building', 'flat', 'comment']"
+                  :key="key"
+                  class="input"
+                  ><input readonly :value="a[key]" /></label></template
+            ></template>
           </div>
-        </div>
+        </template>
       </div>
     </main>
     <section class="footer">
-      <div class="footer__more">
-        <a href="#" class="button button--border button--arrow"
-          >Хочу еще одну</a
-        >
-      </div>
-      <p class="footer__text">
-        Перейти к конструктору<br />чтоб собрать ещё одну пиццу
-      </p>
-      <div class="footer__price">
-        <b>Итого: 2 228 ₽</b>
-      </div>
-
-      <div class="footer__submit">
-        <button type="submit" class="button">Оформить заказ</button>
-      </div>
+      <RouterLink class="button" to="/" @click="pizza.$reset()"
+        >В конструктор</RouterLink
+      >
+      <div class="footer__price">Итого: {{ cart.total }} ₽</div>
+      <button class="button" :disabled="cart.busy || !cart.pizzas.length">
+        Оформить заказ
+      </button>
     </section>
+    <div v-if="cart.done" class="popup" role="dialog">
+      <h2>Спасибо за заказ!</h2>
+      <button type="button" class="button" @click="closeOrder">
+        Отлично, я жду!</button
+      ><button
+        type="button"
+        class="close"
+        aria-label="Закрыть"
+        @click="closeOrder"
+      ></button>
+    </div>
   </form>
 </template>
+<style lang="scss">
+.delivery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 24px;
+}
+.delivery label {
+  flex: 1;
+  min-width: 160px;
+}
+</style>

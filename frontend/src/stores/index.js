@@ -27,7 +27,13 @@ export const usePizza = defineStore("Pizza", {
     },
     edit(index) {
       const p = useCart().pizzas[index];
-      this.$patch({ ...p, amounts: { ...p.amounts }, editing: index });
+      this.$patch({
+        name: p.name,
+        doughId: p.doughId,
+        sizeId: p.sizeId,
+        sauceId: p.sauceId,
+        editing: index,
+      });
       this.amounts = { ...p.amounts };
     },
     finish() {
@@ -72,7 +78,13 @@ export const useCart = defineStore("Cart", {
   actions: {
     quantity(index, n) {
       if (n) this.pizzas[index].quantity = n;
-      else this.pizzas.splice(index, 1);
+      else {
+        this.pizzas.splice(index, 1);
+        if (!this.pizzas.length) this.extras = {};
+        const pizza = usePizza();
+        if (pizza.editing === index) pizza.$reset();
+        else if (pizza.editing > index) pizza.editing--;
+      }
     },
     extra(id, n) {
       this.extras[id] = n;

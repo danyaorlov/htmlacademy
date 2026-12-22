@@ -1,3 +1,7 @@
+<script setup>
+import { useCart } from "@/stores";
+const cart = useCart();
+</script>
 <template>
   <header class="header">
     <div class="header__logo">
@@ -11,13 +15,12 @@
       </RouterLink>
     </div>
     <div class="header__cart">
-      <RouterLink to="/cart">0 ₽</RouterLink>
+      <RouterLink to="/cart">{{ cart.total }} ₽</RouterLink>
     </div>
     <div class="header__user">
-      <RouterLink to="/login" class="header__login"
-        ><span>Войти</span></RouterLink
+      <RouterLink to="/user" class="header__login"
+        ><span>Профиль</span></RouterLink
       >
-      <RouterLink to="/user">Мои данные</RouterLink>
     </div>
   </header>
 </template>

@@ -1,18 +1,17 @@
 <script setup>
-import dough from "@/mocks/dough.json";
-import sizes from "@/mocks/sizes.json";
-import ingredients from "@/mocks/ingredients.json";
-import sauces from "@/mocks/sauces.json";
-import misc from "@/mocks/misc.json";
-const data = { dough, sizes, ingredients, sauces, misc };
-import { reactive, computed } from "vue";
-const pizza = reactive({
-  name: "",
-  doughId: 1,
-  sizeId: 2,
-  sauceId: 1,
-  amounts: {},
-});
+import { useData, usePizza } from "@/stores";
+import { useRouter } from "vue-router";
+const router = useRouter();
+const data = useData();
+const pizza = usePizza();
+
+import { computed } from "vue";
+const { change } = pizza;
+const total = computed(() => pizza.total);
+function finish() {
+  pizza.finish();
+  router.push("/cart");
+}
 import DoughPicker from "@/modules/constructor/DoughPicker.vue";
 import DiameterPicker from "@/modules/constructor/DiameterPicker.vue";
 import SaucePicker from "@/modules/constructor/SaucePicker.vue";
@@ -24,22 +23,6 @@ const selected = computed(() =>
 function add(id) {
   if (data.ingredients.some((x) => x.id === id))
     change(id, (pizza.amounts[id] || 0) + 1);
-}
-function change(id, n) {
-  pizza.amounts[id] = Math.min(3, Math.max(0, n));
-}
-const total = computed(
-  () =>
-    (data.dough.find((x) => x.id === pizza.doughId).price +
-      data.sauces.find((x) => x.id === pizza.sauceId).price +
-      selected.value.reduce(
-        (sum, x) => sum + x.price * pizza.amounts[x.id],
-        0,
-      )) *
-    data.sizes.find((x) => x.id === pizza.sizeId).multiplier,
-);
-function finish() {
-  window.alert(pizza.name + " — " + total.value + " ₽");
 }
 </script>
 <template>

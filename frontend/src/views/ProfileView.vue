@@ -1,121 +1,111 @@
+<script setup>
+import { useCart, useProfile } from "@/stores";
+const cart = useCart();
+const profile = useProfile();
+
+import { ref } from "vue";
+const error = ref("");
+const opened = ref(false);
+async function save() {
+  const { id, ...address } = profile.draft;
+  address.userId = profile.user?.id;
+  try {
+    profile.addresses = profile.addresses.filter((x) => x.id !== id);
+    profile.addresses.push({ ...address, id: id || Date.now() });
+    profile.draft = {};
+    opened.value = false;
+    error.value = "";
+  } catch (e) {
+    error.value = e.message;
+  }
+}
+async function remove(id) {
+  try {
+    profile.addresses = profile.addresses.filter((x) => x.id !== id);
+    if (cart.delivery === id) cart.delivery = "pickup";
+    if (profile.draft.id === id) profile.draft = {};
+  } catch (e) {
+    error.value = e.message;
+  }
+}
+</script>
 <template>
-  <div>
-    <div class="layout__title">
-      <h1 class="title title--big">Мои данные</h1>
-    </div>
-
-    <div class="user">
-      <picture>
-        <source
-          type="image/webp"
-          srcset="/img/users/user5@2x.webp 1x, /img/users/user5@4x.webp 2x"
-        />
-        <img
-          src="/img/users/user5@2x.jpg"
-          srcset="/img/users/user5@4x.jpg"
-          alt="Василий Ложкин"
-          width="72"
-          height="72"
-        />
-      </picture>
-      <div class="user__name">
-        <span>Василий Ложкин</span>
-      </div>
-      <p class="user__phone">
-        Контактный телефон: <span>+7 999-999-99-99</span>
-      </p>
-    </div>
-
-    <div class="layout__address">
-      <div class="sheet address-form">
-        <div class="address-form__header">
-          <b>Адрес №1. Тест</b>
-          <div class="address-form__edit">
-            <button type="button" class="icon">
-              <span class="visually-hidden">Изменить адрес</span>
-            </button>
-          </div>
-        </div>
-        <p>Невский пр., д. 22, кв. 46</p>
-        <small>Позвоните, пожалуйста, от проходной</small>
-      </div>
-    </div>
-
-    <div class="layout__address">
-      <form class="address-form address-form--opened sheet" @submit.prevent>
-        <div class="address-form__header">
-          <b>Адрес №1</b>
-        </div>
-
-        <div class="address-form__wrapper">
-          <div class="address-form__input">
-            <label class="input">
-              <span>Название адреса*</span>
-              <input
-                type="text"
-                name="addr-name"
-                placeholder="Введите название адреса"
-                required
-              />
-            </label>
-          </div>
-          <div class="address-form__input address-form__input--size--normal">
-            <label class="input">
-              <span>Улица*</span>
-              <input
-                type="text"
-                name="addr-street"
-                placeholder="Введите название улицы"
-                required
-              />
-            </label>
-          </div>
-          <div class="address-form__input address-form__input--size--small">
-            <label class="input">
-              <span>Дом*</span>
-              <input
-                type="text"
-                name="addr-house"
-                placeholder="Введите номер дома"
-                required
-              />
-            </label>
-          </div>
-          <div class="address-form__input address-form__input--size--small">
-            <label class="input">
-              <span>Квартира</span>
-              <input
-                type="text"
-                name="addr-apartment"
-                placeholder="Введите № квартиры"
-              />
-            </label>
-          </div>
-          <div class="address-form__input">
-            <label class="input">
-              <span>Комментарий</span>
-              <input
-                type="text"
-                name="addr-comment"
-                placeholder="Введите комментарий"
-              />
-            </label>
-          </div>
-        </div>
-
-        <div class="address-form__buttons">
-          <button type="button" class="button button--transparent">
-            Удалить
-          </button>
-          <button type="submit" class="button">Сохранить</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="layout__button">
-      <button type="button" class="button button--border">
-        Добавить новый адрес
-      </button>
-    </div>
+  <div class="layout__title"><h1 class="title title--big">Мои данные</h1></div>
+  <div v-if="profile.user" class="user">
+    <img width="72" :src="'/api' + profile.user.avatar" alt="" />
+    <h2>{{ profile.user.name }}</h2>
+    <p>{{ profile.user.phone }}</p>
   </div>
+  <p role="alert">{{ error }}</p>
+  <article
+    v-for="a in profile.addresses"
+    :key="a.id"
+    class="sheet address-form"
+  >
+    <h3>{{ a.name }}</h3>
+    <p>{{ a.street }}, д. {{ a.building }} {{ a.flat }} · {{ a.comment }}</p>
+    <button
+      class="button"
+      @click="
+        profile.draft = { ...a };
+        opened = true;
+      "
+    >
+      Изменить
+    </button>
+    <button class="button" @click="remove(a.id)">Удалить</button>
+  </article>
+  <button
+    v-if="!opened"
+    class="button"
+    @click="
+      profile.draft = {};
+      opened = true;
+    "
+  >
+    Добавить новый адрес
+  </button>
+  <form
+    v-if="opened"
+    class="sheet address-form address-form--opened"
+    @submit.prevent="save"
+  >
+    <label class="input"
+      >Название адреса<input
+        v-model.trim="profile.draft.name"
+        required /></label
+    ><label
+      v-for="(label, key) in {
+        street: 'Улица',
+        building: 'Дом',
+        flat: 'Квартира',
+        comment: 'Комментарий',
+      }"
+      :key="key"
+      class="input"
+      >{{ label
+      }}<input
+        v-model.trim="profile.draft[key]"
+        :required="['street', 'building'].includes(key)" /></label
+    ><button class="button">Сохранить</button>
+    <button
+      type="button"
+      class="button"
+      @click="
+        profile.draft = {};
+        opened = false;
+      "
+    >
+      Отмена
+    </button>
+  </form>
 </template>
+<style lang="scss">
+.address-form {
+  padding: 24px;
+  margin: 16px 0;
+}
+.input {
+  margin-bottom: 14px;
+}
+</style>
