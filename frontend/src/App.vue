@@ -1,7 +1,9 @@
 <script setup>
 import AppLayout from "@/layouts/AppLayout.vue";
-import HomeView from "@/views/HomeView.vue";
+import PlainLayout from "@/layouts/PlainLayout.vue";
 </script>
 <template>
-  <AppLayout><HomeView /></AppLayout>
+  <component :is="$route.meta.plain ? PlainLayout : AppLayout"
+    ><RouterView
+  /></component>
 </template>
