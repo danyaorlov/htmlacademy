@@ -17,6 +17,7 @@
       <RouterLink to="/login" class="header__login"
         ><span>Войти</span></RouterLink
       >
+      <RouterLink to="/user">Мои данные</RouterLink>
     </div>
   </header>
 </template>
