@@ -175,17 +175,18 @@ async function checkout() {
         Оформить заказ
       </button>
     </section>
-    <div v-if="cart.done" class="popup" role="dialog">
-      <h2>Спасибо за заказ!</h2>
-      <button type="button" class="button" @click="closeOrder">
-        Отлично, я жду!</button
-      ><button
-        type="button"
-        class="close"
-        aria-label="Закрыть"
-        @click="closeOrder"
-      ></button>
-    </div>
+    <Transition name="fade"
+      ><div v-if="cart.done" class="popup" role="dialog">
+        <h2>Спасибо за заказ!</h2>
+        <button type="button" class="button" @click="closeOrder">
+          Отлично, я жду!</button
+        ><button
+          type="button"
+          class="close"
+          aria-label="Закрыть"
+          @click="closeOrder"
+        ></button></div
+    ></Transition>
   </form>
 </template>
 <style lang="scss">
