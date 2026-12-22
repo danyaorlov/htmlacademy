@@ -1,5 +1,6 @@
 <script setup>
 import AppDrag from "@/common/components/AppDrag.vue";
+import AppCounter from "@/common/components/AppCounter.vue";
 const slug = (item) => item.image.split("/").pop().split(".")[0];
 defineProps({
   items: { type: Array, required: true },
@@ -16,27 +17,12 @@ defineEmits(["change"]);
         :class="'filling--' + slug(item)"
         :enabled="!(amounts[item.id] >= 3)"
         >{{ item.name }}</AppDrag
-      >
-      <div class="counter counter--orange ingredients__counter">
-        <button
-          type="button"
-          aria-label="Меньше"
-          class="counter__button counter__button--minus"
-          :disabled="!(amounts[item.id] || 0)"
-          @click="$emit('change', item.id, (amounts[item.id] || 0) - 1)"
-        ></button
-        ><input
-          readonly
-          class="counter__input"
-          :value="amounts[item.id] || 0"
-        /><button
-          type="button"
-          aria-label="Больше"
-          class="counter__button counter__button--plus"
-          :disabled="(amounts[item.id] || 0) >= 3"
-          @click="$emit('change', item.id, (amounts[item.id] || 0) + 1)"
-        ></button>
-      </div>
+      ><AppCounter
+        class="counter--orange ingredients__counter"
+        :count="amounts[item.id]"
+        :max="3"
+        @change="$emit('change', item.id, $event)"
+      />
     </li>
   </ul>
 </template>

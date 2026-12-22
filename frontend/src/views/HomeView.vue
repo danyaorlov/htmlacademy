@@ -142,14 +142,4 @@ function finish() {
 @use "@/assets/scss/blocks/diameter.scss";
 @use "@/assets/scss/blocks/filling.scss";
 @use "@/assets/scss/layout/content.scss";
-@use "@/assets/scss/blocks/button.scss";
-@use "@/assets/scss/blocks/counter.scss";
-@use "@/assets/scss/blocks/title.scss";
-@use "@/assets/scss/blocks/input.scss";
-@use "@/assets/scss/blocks/radio.scss";
-@use "@/assets/scss/blocks/close.scss";
-@use "@/assets/scss/blocks/select.scss";
-@use "@/assets/scss/blocks/icon.scss";
-@use "@/assets/scss/layout/sheet.scss";
-@use "@/assets/scss/layout/container.scss";
 </style>
