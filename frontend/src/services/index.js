@@ -91,3 +91,15 @@ export const api = {
   sauces: new Sauces(),
   misc: new Misc(),
 };
+class Auth extends Http {
+  login(credentials) {
+    return this.request("POST", "/login", credentials);
+  }
+  me() {
+    return this.request("GET", "/whoAmI");
+  }
+  logout() {
+    return this.request("DELETE", "/logout");
+  }
+}
+export const session = new Auth();

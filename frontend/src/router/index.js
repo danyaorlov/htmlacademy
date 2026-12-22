@@ -22,3 +22,12 @@ const router = createRouter({
   ],
 });
 export default router;
+import { useAuth } from "@/stores/auth";
+import { useProfile } from "@/stores";
+router.beforeEach(async (to) => {
+  const auth = useAuth();
+  if (!auth.checked) await auth.restore().catch(() => {});
+  if (to.path.startsWith("/user") && !useProfile().signed)
+    return { path: "/login", query: { next: to.path } };
+  if (to.path === "/login" && useProfile().signed) return "/";
+});
