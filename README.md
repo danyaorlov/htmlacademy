@@ -1,4 +1,4 @@
-# Vue-Pizza · 6.8 · Анимации
+# Vue-Pizza · 7.11 · Тесты Vitest
 
 ## Запуск
 
