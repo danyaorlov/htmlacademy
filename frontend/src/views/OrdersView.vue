@@ -8,6 +8,7 @@ const cart = useCart(),
   profile = useProfile();
 import { ref } from "vue";
 const error = ref("");
+import { api } from "@/services";
 import { restore } from "@/orders";
 import { price } from "@/price";
 function repeat(order) {
@@ -19,6 +20,7 @@ function repeat(order) {
 }
 async function remove(id) {
   try {
+    await api.orders.remove(id);
     profile.orders = profile.orders.filter((o) => o.id !== id);
   } catch (e) {
     error.value = e.message;

@@ -14,6 +14,7 @@ defineEmits(["change"]);
       <AppDrag
         :id="item.id"
         class="filling"
+        :style="{ '--ingredient': 'url(/api' + item.image + ')' }"
         :class="'filling--' + slug(item)"
         :enabled="!(amounts[item.id] >= 3)"
         >{{ item.name }}</AppDrag
@@ -26,3 +27,8 @@ defineEmits(["change"]);
     </li>
   </ul>
 </template>
+<style>
+.ingredients__item .filling::before {
+  background-image: var(--ingredient);
+}
+</style>

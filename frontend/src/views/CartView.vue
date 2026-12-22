@@ -8,6 +8,7 @@ const cart = useCart(),
   profile = useProfile();
 import { ref } from "vue";
 const error = ref("");
+import { api } from "@/services";
 import AppCounter from "@/common/components/AppCounter.vue";
 import { price } from "@/price";
 import { serialize } from "@/orders";
@@ -38,15 +39,11 @@ async function checkout() {
     misc: cart.misc,
   };
   try {
-    profile.orders.unshift({
-      id: Date.now(),
-      orderPizzas: order.pizzas,
-      orderMisc: order.misc,
-      orderAddress: address,
-    });
+    await api.orders.create(order);
     cart.$reset();
     pizza.$reset();
     cart.done = true;
+    await profile.refresh();
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -112,7 +109,7 @@ async function checkout() {
               :key="x.id"
               class="additional-list__item sheet"
             >
-              <img width="48" :src="'/img/' + x.image + '.svg'" alt="" />
+              <img width="48" :src="'/api' + x.image" alt="" />
               <p>{{ x.name }} · {{ x.price }} ₽</p>
               <AppCounter
                 :count="cart.extras[x.id]"

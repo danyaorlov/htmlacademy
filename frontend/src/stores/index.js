@@ -1,15 +1,24 @@
 import { defineStore } from "pinia";
-import dough from "@/mocks/dough.json";
-import sizes from "@/mocks/sizes.json";
-import ingredients from "@/mocks/ingredients.json";
-import sauces from "@/mocks/sauces.json";
-import misc from "@/mocks/misc.json";
-const data = { dough, sizes, ingredients, sauces, misc };
 import { price } from "@/price";
+import { api } from "@/services";
 export const useData = defineStore("Data", {
-  state: () => ({ ...data }),
+  state: () => ({
+    ingredients: [],
+    sizes: [],
+    dough: [],
+    misc: [],
+    sauces: [],
+    ready: false,
+  }),
   getters: { available: (s) => s.ingredients.length > 0 },
-  actions: {},
+  actions: {
+    async load() {
+      const keys = ["dough", "sizes", "ingredients", "sauces", "misc"];
+      const lists = await Promise.all(keys.map((k) => api[k].list()));
+      keys.forEach((k, i) => (this[k] = lists[i]));
+      this.ready = true;
+    },
+  },
 });
 export const usePizza = defineStore("Pizza", {
   state: () => ({
@@ -97,6 +106,17 @@ export const useProfile = defineStore("Profile", {
   actions: {
     clear() {
       this.$reset();
+    },
+    async refresh() {
+      if (!this.user) return;
+      const id = this.user.id;
+      const [addresses, orders] = await Promise.all([
+        api.addresses.list(),
+        api.orders.list(),
+      ]);
+      if (this.user?.id !== id) return;
+      this.addresses = addresses.filter((x) => x.userId === id);
+      this.orders = orders.filter((x) => x.userId === id);
     },
   },
 });

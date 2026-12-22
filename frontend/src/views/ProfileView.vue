@@ -5,13 +5,15 @@ const profile = useProfile();
 
 import { ref } from "vue";
 const error = ref("");
+import { api } from "@/services";
 const opened = ref(false);
 async function save() {
   const { id, ...address } = profile.draft;
   address.userId = profile.user?.id;
   try {
-    profile.addresses = profile.addresses.filter((x) => x.id !== id);
-    profile.addresses.push({ ...address, id: id || Date.now() });
+    if (id) await api.addresses.update(id, address);
+    else await api.addresses.create(address);
+    await profile.refresh();
     profile.draft = {};
     opened.value = false;
     error.value = "";
@@ -21,6 +23,7 @@ async function save() {
 }
 async function remove(id) {
   try {
+    await api.addresses.remove(id);
     profile.addresses = profile.addresses.filter((x) => x.id !== id);
     if (cart.delivery === id) cart.delivery = "pickup";
     if (profile.draft.id === id) profile.draft = {};

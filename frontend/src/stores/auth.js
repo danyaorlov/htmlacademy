@@ -9,6 +9,7 @@ export const useAuth = defineStore("auth", {
         if (token.get()) {
           const profile = useProfile();
           profile.user = await session.me();
+          await profile.refresh();
         }
       } catch (e) {
         this.clear();
