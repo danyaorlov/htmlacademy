@@ -9,6 +9,7 @@ import { price } from "@/price";
 export const useData = defineStore("Data", {
   state: () => ({ ...data }),
   getters: { available: (s) => s.ingredients.length > 0 },
+  actions: {},
 });
 export const usePizza = defineStore("Pizza", {
   state: () => ({
@@ -20,6 +21,31 @@ export const usePizza = defineStore("Pizza", {
     editing: null,
   }),
   getters: { total: (s) => price(s, useData()) },
+  actions: {
+    change(id, n) {
+      this.amounts[id] = Math.max(0, Math.min(n, 3));
+    },
+    edit(index) {
+      const p = useCart().pizzas[index];
+      this.$patch({ ...p, amounts: { ...p.amounts }, editing: index });
+      this.amounts = { ...p.amounts };
+    },
+    finish() {
+      const cart = useCart();
+      const { name, sizeId, doughId, sauceId, amounts, editing } = this;
+      const p = {
+        name,
+        sizeId,
+        doughId,
+        sauceId,
+        amounts: { ...amounts },
+        quantity: cart.pizzas[editing]?.quantity || 1,
+      };
+      if (editing === null) cart.pizzas.push(p);
+      else cart.pizzas.splice(editing, 1, p);
+      this.$reset();
+    },
+  },
 });
 export const useCart = defineStore("Cart", {
   state: () => ({
@@ -43,8 +69,22 @@ export const useCart = defineStore("Cart", {
         .filter(([, n]) => n)
         .map(([id, quantity]) => ({ miscId: Number(id), quantity })),
   },
+  actions: {
+    quantity(index, n) {
+      if (n) this.pizzas[index].quantity = n;
+      else this.pizzas.splice(index, 1);
+    },
+    extra(id, n) {
+      this.extras[id] = n;
+    },
+  },
 });
 export const useProfile = defineStore("Profile", {
   state: () => ({ user: null, addresses: [], orders: [], draft: {} }),
   getters: { signed: (s) => !!s.user },
+  actions: {
+    clear() {
+      this.$reset();
+    },
+  },
 });
