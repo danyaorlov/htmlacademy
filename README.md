@@ -1,4 +1,4 @@
-# Vue-Pizza · 2.6 · AppDrag и AppDrop
+# Vue-Pizza · 2.13 · Компоненты конструктора
 
 ## Запуск
 
