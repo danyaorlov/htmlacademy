@@ -1,4 +1,4 @@
-# Vue-Pizza · 1.40 · Стили компонентов
+# Vue-Pizza · 2.6 · AppDrag и AppDrop
 
 ## Запуск
 
