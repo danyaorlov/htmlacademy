@@ -18,3 +18,7 @@
     </div>
   </header>
 </template>
+<style lang="scss">
+@use "@/assets/scss/layout/header.scss";
+@use "@/assets/scss/blocks/logo.scss";
+</style>

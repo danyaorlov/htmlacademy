@@ -1,7 +1,18 @@
-// general
-@import "libs/normalize.scss";
-@import "fonts.scss";
-@import "ds-system/ds.scss";
-@import "visually-hidden.scss";
-@import "scaffolding.scss";
-@import "mixins/mixins";
+@use "@/assets/scss/libs/normalize.scss";
+@use "@/assets/scss/fonts.scss";
+@use "@/assets/scss/mixins/mixins.scss";
+@use "@/assets/scss/ds-system/ds-styles.scss";
+@use "@/assets/scss/visually-hidden.scss";
+@use "@/assets/scss/scaffolding.scss";
+@use "@/assets/scss/layout/main.scss";
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
